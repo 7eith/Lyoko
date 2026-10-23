@@ -102,6 +102,7 @@ fi
 check "qui database               " "apps/qui"
 check "Sonarr database            " "apps/sonarr/sonarr.db"
 check "Radarr database            " "apps/radarr/radarr.db"
+check "Lidarr database            " "apps/lidarr/lidarr.db"
 check "Prowlarr database          " "apps/prowlarr/prowlarr.db"
 check "Jellyfin config + watch    " "apps/jellyfin/data"
 check "Vaultwarden database       " "apps/vaultwarden/db.sqlite3"

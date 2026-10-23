@@ -76,6 +76,11 @@
         - radarr
         - media
 
+    - role: lidarr
+      tags:
+        - lidarr
+        - media
+
     - role: bazarr
       tags:
         - bazarr
