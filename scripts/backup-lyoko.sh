@@ -8,8 +8,8 @@
 #   sudo sh ./scripts/backup-lyoko.sh /mnt/usb/lyoko-backup
 #
 # It stops the containers for a consistent copy, rsyncs /lyoko/apps (configs,
-# databases, torrent stats, certificates) to the destination and starts the
-# containers again unless KEEP_STOPPED=1 is set.
+# databases, torrent stats, certificates) and /lyoko/obsidian (vault mirror) to
+# the destination and starts the containers again unless KEEP_STOPPED=1 is set.
 #
 # Media and torrent files are NOT copied on purpose. Copy the ones you want to
 # keep manually, e.g.:
@@ -71,6 +71,12 @@ fi
 echo "==> Backing up apps (configs, databases, torrent stats, certificates)..."
 rsync -aH --numeric-ids --info=progress2 "$LYOKO_ROOT/apps/" "$DEST/apps/"
 
+if [ -d "$LYOKO_ROOT/obsidian" ]; then
+  echo "==> Backing up the Obsidian vault mirror..."
+  mkdir -p "$DEST/obsidian"
+  rsync -aH --numeric-ids --info=progress2 "$LYOKO_ROOT/obsidian/" "$DEST/obsidian/"
+fi
+
 echo
 echo "==> Skipping media + torrents (not part of this backup)."
 if [ -d "$LYOKO_ROOT/alexandria" ]; then
@@ -106,6 +112,11 @@ check "Lidarr database            " "apps/lidarr/lidarr.db"
 check "Prowlarr database          " "apps/prowlarr/prowlarr.db"
 check "Jellyfin config + watch    " "apps/jellyfin/data"
 check "Vaultwarden database       " "apps/vaultwarden/db.sqlite3"
+check "LiveSync CouchDB data      " "apps/livesync/data"
+check "Quartz source + config     " "apps/quartz"
+if [ -d "$LYOKO_ROOT/obsidian" ]; then
+  check "Obsidian vault mirror      " "obsidian/vault"
+fi
 check "Traefik certificates       " "apps/traefik/letsencrypt/acme.json"
 
 echo

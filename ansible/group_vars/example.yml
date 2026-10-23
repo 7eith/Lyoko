@@ -25,6 +25,25 @@ vaultwarden_allow_signups: true
 # generate with: openssl rand -base64 48
 vaultwarden_admin_token: ""
 
+# Obsidian LiveSync (Sync)
+# generate with: openssl rand -base64 32
+livesync_admin_password: ""
+# generate with: openssl rand -base64 32
+# E2EE passphrase: also enter it in the Obsidian plugin, never commit it
+livesync_vault_passphrase: ""
+# generate with: openssl rand -hex 32
+livesync_couchdb_secret: ""
+# Optional: Setup URI exported from the Obsidian plugin, used by the server-side
+# vault mirror (Quartz). See docs/obsidian.md.
+livesync_setup_uri: ""
+livesync_setup_uri_passphrase: ""
+
+# Obsidian (Sync & Publish)
+# Subdomains can be changed here
+livesync_domain: "sync"
+quartz_domain: "notes"
+quartz_page_title: "Notes"
+
 # Diun (Docker image update notifications)
 # Discord webhook: Channel Settings -> Integrations -> Webhooks -> New Webhook
 diun_discord_webhook_url: ""

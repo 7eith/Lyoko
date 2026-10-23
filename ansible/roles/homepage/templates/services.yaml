@@ -119,6 +119,15 @@
           password: "{{ beszel_password }}"
           version: 2
 {% endif %}
+- Notes:
+    - Obsidian Sync:
+        icon: mdi-sync
+        href: https://{{ livesync_domain | default('sync') }}.{{ lyoko_domain }}
+        description: Synchronisation des notes (LiveSync)
+    - Notes publiées:
+        icon: mdi-notebook-outline
+        href: https://{{ quartz_domain | default('notes') }}.{{ lyoko_domain }}
+        description: Site public généré par Quartz
 - Networking:
     - Router:
         icon: freebox-pop

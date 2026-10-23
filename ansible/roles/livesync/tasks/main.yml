@@ -1,0 +1,220 @@
+---
+- name: Start LiveSync
+  when: livesync_enabled is true
+  block:
+    - name: Check LiveSync secrets
+      ansible.builtin.assert:
+        that:
+          - livesync_admin_password | length >= 16
+          - livesync_couchdb_secret | length >= 16
+        fail_msg: >-
+          Set livesync_admin_password and livesync_couchdb_secret in
+          group_vars/all.yml (see group_vars/example.yml).
+        quiet: true
+
+    - name: Warn when the E2EE passphrase is empty
+      ansible.builtin.debug:
+        msg: >-
+          livesync_vault_passphrase is empty. Enable End-to-End Encryption in
+          the Self-hosted LiveSync plugin and use the same passphrase here.
+      when: livesync_vault_passphrase | length == 0
+
+    - name: Create LiveSync directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ livesync_uid }}"
+        group: "{{ livesync_gid }}"
+        mode: "0755"
+      with_items:
+        - "{{ livesync_data_directory }}"
+        - "{{ livesync_couchdb_data_directory }}"
+        - "{{ livesync_config_directory }}"
+        - "{{ livesync_cli_data_directory }}"
+        - "{{ livesync_vault_directory }}"
+
+    - name: Configure CouchDB for LiveSync
+      ansible.builtin.template:
+        src: livesync.ini.j2
+        dest: "{{ livesync_config_directory }}/10-livesync.ini"
+        mode: "0644"
+      register: livesync_couchdb_config
+
+    - name: Create CouchDB Docker Container
+      community.docker.docker_container:
+        name: "{{ livesync_container_name }}"
+        image: "{{ livesync_image_name }}:{{ livesync_image_version }}"
+        user: "{{ livesync_uid }}:{{ livesync_gid }}"
+        volumes:
+          - "{{ livesync_couchdb_data_directory }}:/opt/couchdb/data"
+          - "{{ livesync_config_directory }}/10-livesync.ini:/opt/couchdb/etc/local.d/10-livesync.ini:ro"
+        env:
+          COUCHDB_USER: "{{ livesync_admin_user }}"
+          COUCHDB_PASSWORD: "{{ livesync_admin_password }}"
+          COUCHDB_SECRET: "{{ livesync_couchdb_secret }}"
+          TZ: "{{ core_timezone }}"
+        networks:
+          - name: "proxy"
+        pull: true
+        restart_policy: unless-stopped
+        recreate: "{{ livesync_couchdb_config is changed }}"
+        labels:
+          traefik.enable: "true"
+          traefik.docker.network: "proxy"
+
+          # Router
+          traefik.http.routers.livesync.rule: "Host(`{{ livesync_domain }}.{{ lyoko_domain }}`)"
+          traefik.http.routers.livesync.entrypoints: "websecure"
+          traefik.http.routers.livesync.tls.certresolver: "cloudflare"
+          traefik.http.routers.livesync.service: "livesync"
+          traefik.http.routers.livesync.middlewares: "livesync-cors"
+
+          # Service
+          traefik.http.services.livesync.loadbalancer.server.port: "5984"
+
+          # CORS for Obsidian desktop and mobile (Capacitor)
+          traefik.http.middlewares.livesync-cors.headers.accesscontrolallowmethods: "GET,PUT,POST,HEAD,DELETE"
+          traefik.http.middlewares.livesync-cors.headers.accesscontrolallowheaders: "accept,authorization,content-type,origin,referer"
+          traefik.http.middlewares.livesync-cors.headers.accesscontrolalloworiginlist: "{{ livesync_cors_origins }}"
+          traefik.http.middlewares.livesync-cors.headers.accesscontrolmaxage: "3600"
+          traefik.http.middlewares.livesync-cors.headers.addvaryheader: "true"
+          traefik.http.middlewares.livesync-cors.headers.accessControlAllowCredentials: "true"
+
+    - name: Provision the LiveSync database
+      community.docker.docker_container:
+        name: "{{ livesync_container_name }}-init"
+        image: "{{ livesync_deno_image_name }}:{{ livesync_deno_image_version }}"
+        entrypoint: ["deno"]
+        command:
+          - run
+          - --allow-env
+          - --allow-net
+          - "{{ livesync_provision_script_url }}"
+        env:
+          hostname: "http://{{ livesync_container_name }}:5984"
+          username: "{{ livesync_admin_user }}"
+          password: "{{ livesync_admin_password }}"
+          database: "{{ livesync_db_name }}"
+        networks:
+          - name: "proxy"
+        detach: false
+        cleanup: true
+        recreate: true
+        pull: true
+        restart_policy: "no"
+      changed_when: false
+      no_log: true
+
+    - name: Check LiveSync CLI settings
+      ansible.builtin.stat:
+        path: "{{ livesync_cli_data_directory }}/.livesync/settings.json"
+      register: livesync_cli_settings
+      when:
+        - livesync_mirror_enabled | bool
+        - livesync_setup_uri | length > 0
+
+    - name: Reset LiveSync CLI settings when requested
+      ansible.builtin.file:
+        path: "{{ livesync_cli_data_directory }}/.livesync/settings.json"
+        state: absent
+      when:
+        - livesync_mirror_enabled | bool
+        - livesync_setup_uri | length > 0
+        - livesync_cli_force_setup | bool
+
+    - name: Import the LiveSync Setup URI into the CLI
+      community.docker.docker_container:
+        name: "{{ livesync_cli_container_name }}-setup"
+        image: "{{ livesync_cli_image_name }}:{{ livesync_cli_image_version }}"
+        entrypoint: ["/bin/sh", "-c"]
+        command:
+          - |
+            printf '%s\n' "$SETUP_URI_PASSPHRASE" | node /app/dist/index.cjs /data --settings /data/.livesync/settings.json setup "$SETUP_URI"
+        env:
+          SETUP_URI: "{{ livesync_setup_uri }}"
+          SETUP_URI_PASSPHRASE: "{{ livesync_setup_uri_passphrase }}"
+          HOME: "/data"
+        user: "{{ livesync_uid }}:{{ livesync_gid }}"
+        volumes:
+          - "{{ livesync_cli_data_directory }}:/data"
+        networks:
+          - name: "proxy"
+        detach: false
+        cleanup: true
+        recreate: true
+        pull: true
+        restart_policy: "no"
+      register: livesync_cli_import
+      when:
+        - livesync_mirror_enabled | bool
+        - livesync_setup_uri | length > 0
+        - not (livesync_cli_settings.stat is defined and livesync_cli_settings.stat.exists) or (livesync_cli_force_setup | bool)
+      no_log: true
+      changed_when: true
+
+    - name: Restrict LiveSync CLI settings permissions
+      ansible.builtin.file:
+        path: "{{ livesync_cli_data_directory }}/.livesync/settings.json"
+        owner: "{{ livesync_uid }}"
+        group: "{{ livesync_gid }}"
+        mode: "0600"
+      when:
+        - livesync_mirror_enabled | bool
+        - livesync_setup_uri | length > 0
+        - (livesync_cli_settings.stat is defined and livesync_cli_settings.stat.exists) or (livesync_cli_import is defined and livesync_cli_import is not skipped)
+
+    - name: Enable continuous sync in the CLI settings
+      ansible.builtin.replace:
+        path: "{{ livesync_cli_data_directory }}/.livesync/settings.json"
+        regexp: '"liveSync":\s*false'
+        replace: '"liveSync": true'
+      register: livesync_cli_livesync_flag
+      when:
+        - livesync_mirror_enabled | bool
+        - livesync_setup_uri | length > 0
+        - (livesync_cli_settings.stat is defined and livesync_cli_settings.stat.exists) or (livesync_cli_import is defined and livesync_cli_import is not skipped)
+
+    - name: Enable sync on start in the CLI settings
+      ansible.builtin.replace:
+        path: "{{ livesync_cli_data_directory }}/.livesync/settings.json"
+        regexp: '"syncOnStart":\s*false'
+        replace: '"syncOnStart": true'
+      register: livesync_cli_sync_on_start_flag
+      when:
+        - livesync_mirror_enabled | bool
+        - livesync_setup_uri | length > 0
+        - (livesync_cli_settings.stat is defined and livesync_cli_settings.stat.exists) or (livesync_cli_import is defined and livesync_cli_import is not skipped)
+
+    - name: Start the LiveSync CLI mirror
+      community.docker.docker_container:
+        name: "{{ livesync_cli_container_name }}"
+        image: "{{ livesync_cli_image_name }}:{{ livesync_cli_image_version }}"
+        command: ["daemon", "--vault", "/vault"]
+        env:
+          LIVESYNC_DB_PATH: "/data"
+          HOME: "/data"
+          TZ: "{{ core_timezone }}"
+        user: "{{ livesync_uid }}:{{ livesync_gid }}"
+        volumes:
+          - "{{ livesync_cli_data_directory }}:/data"
+          - "{{ livesync_vault_directory }}:/vault"
+        networks:
+          - name: "proxy"
+        pull: true
+        restart_policy: unless-stopped
+        restart: "{{ livesync_cli_livesync_flag is changed or livesync_cli_sync_on_start_flag is changed }}"
+      when:
+        - livesync_mirror_enabled | bool
+        - livesync_setup_uri | length > 0
+        - (livesync_cli_settings.stat is defined and livesync_cli_settings.stat.exists) or (livesync_cli_import is defined and livesync_cli_import is not skipped)
+
+    - name: Explain how to enable the server-side mirror
+      ansible.builtin.debug:
+        msg: >-
+          livesync_setup_uri is empty: CouchDB sync is running, but the
+          server-side vault mirror (used by Quartz) is disabled. Export a Setup
+          URI from the Obsidian plugin, put it and its passphrase in
+          group_vars/all.yml, then re-run this role.
+      when:
+        - livesync_mirror_enabled | bool
+        - livesync_setup_uri | length == 0

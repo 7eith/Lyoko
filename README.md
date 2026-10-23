@@ -44,9 +44,15 @@ sudo ./scripts/backup-lyoko.sh /mnt/usb/lyoko-backup
 - [ProfilArr](https://github.com/Dictionarry-Hub/profilarr) - Quality Profiles Manager ([My profiles](https://github.com/7eith/lyoko-arr-custom-formats))
 - [Diun](https://crazymax.github.io/diun/) - Docker image update notifications (Discord)
 - [Beszel](https://beszel.dev/) - Lightweight server & container monitoring
+- [Self-hosted LiveSync](https://github.com/vrtmrz/obsidian-livesync) - Self-hosted Obsidian sync (CouchDB)
+- [Quartz](https://quartz.jzhao.xyz/) - Publish Obsidian notes as a static site
 - [Seerr](https://github.com/seerr-team/seerr/) - Software for managing requests for your media library
 - [Wizarr](https://wizarr.dev/) - User invitation & onboarding system
 - [Jellystat](https://github.com/CyferShepard/Jellystat) - Jellyfin watch statistics dashboard
+
+## 📝 Obsidian
+
+Sync and publish your Obsidian vault without Obsidian Sync/Publish. See [docs/obsidian.md](docs/obsidian.md) for the setup, Android pairing and publishing workflow.
 
 ## 🔔 Update notifications
 

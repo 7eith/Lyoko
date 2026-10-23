@@ -1,0 +1,128 @@
+---
+- name: Start Quartz
+  when: quartz_enabled is true
+  block:
+    - name: Check if git is installed
+      ansible.builtin.stat:
+        path: /usr/bin/git
+      register: quartz_git
+
+    - name: Ensure git is installed
+      ansible.builtin.apt:
+        name: git
+        state: present
+        update_cache: true
+      become: true
+      when: not quartz_git.stat.exists
+
+    - name: Create Quartz directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ quartz_uid }}"
+        group: "{{ quartz_gid }}"
+        mode: "0755"
+      with_items:
+        - "{{ quartz_data_directory }}"
+        - "{{ quartz_content_directory | dirname }}"
+        - "{{ quartz_content_directory }}"
+
+    - name: Clone Quartz
+      ansible.builtin.git:
+        repo: "{{ quartz_repo }}"
+        dest: "{{ quartz_source_directory }}"
+        version: "{{ quartz_version }}"
+        depth: 1
+        update: false
+      register: quartz_repo_state
+
+    - name: Add Quartz Docker ignore file
+      ansible.builtin.copy:
+        dest: "{{ quartz_source_directory }}/.dockerignore"
+        mode: "0644"
+        content: |
+          .git
+          node_modules
+          public
+          .quartz-cache
+          .quartz
+
+    - name: Add Quartz Dockerfile
+      ansible.builtin.copy:
+        src: Dockerfile.lyoko
+        dest: "{{ quartz_source_directory }}/Dockerfile.lyoko"
+        mode: "0644"
+      register: quartz_dockerfile
+
+    - name: Template Quartz configuration
+      ansible.builtin.template:
+        src: quartz.config.yaml.j2
+        dest: "{{ quartz_source_directory }}/quartz.config.yaml"
+        mode: "0644"
+      register: quartz_config
+
+    - name: Ensure the public folder has an index
+      ansible.builtin.copy:
+        dest: "{{ quartz_content_directory }}/index.md"
+        mode: "0644"
+        force: false
+        content: |
+          ---
+          title: Notes
+          ---
+
+          # Notes
+
+          Site publié depuis Obsidian avec Quartz.
+      when: quartz_create_index | bool
+
+    - name: Build the Quartz image
+      community.docker.docker_image:
+        name: "{{ quartz_image_name }}"
+        tag: "{{ quartz_image_version }}"
+        source: build
+        build:
+          path: "{{ quartz_source_directory }}"
+          dockerfile: Dockerfile.lyoko
+          pull: true
+        force_source: "{{ quartz_repo_state is changed or quartz_dockerfile is changed or quartz_config is changed or quartz_force_build | bool }}"
+        state: present
+      register: quartz_build
+
+    - name: Create Quartz Docker Container
+      community.docker.docker_container:
+        name: "{{ quartz_container_name }}"
+        image: "{{ quartz_image_name }}:{{ quartz_image_version }}"
+        volumes:
+          - "{{ quartz_content_directory }}:/usr/src/app/content:ro"
+        env:
+          TZ: "{{ core_timezone }}"
+        networks:
+          - name: "proxy"
+        pull: false
+        restart_policy: unless-stopped
+        recreate: "{{ quartz_build is changed }}"
+        healthcheck:
+          test:
+            - CMD
+            - node
+            - -e
+            - "fetch('http://127.0.0.1:8080').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+          interval: 30s
+          timeout: 5s
+          retries: 5
+          start_period: 300s
+        labels:
+          traefik.enable: "true"
+          traefik.docker.network: "proxy"
+
+          # Router
+          traefik.http.routers.quartz.rule: "Host(`{{ quartz_domain }}.{{ lyoko_domain }}`)"
+          traefik.http.routers.quartz.entrypoints: "websecure"
+          traefik.http.routers.quartz.tls.certresolver: "cloudflare"
+
+          # Service
+          traefik.http.services.quartz.loadbalancer.server.port: "8080"
+
+          # Local image: Diun cannot check a registry for it
+          diun.enable: "false"
