@@ -4,6 +4,7 @@ quartz_enabled: true
 # Directories
 quartz_data_directory: "{{ apps_directory }}/quartz"
 quartz_source_directory: "{{ quartz_data_directory }}/src-{{ quartz_version }}"
+# Quartz publishes the Public/ folder of the Obsidian vault mirror.
 quartz_content_directory: "{{ lyoko_directory }}/obsidian/vault/Public"
 
 # Container
@@ -18,7 +19,7 @@ quartz_force_build: false
 
 # Site
 quartz_domain: "notes"
-quartz_page_title: "Notes"
+quartz_page_title: "Lyoko Docs"
 quartz_locale: "fr-FR"
 # Create a minimal index.md when the public folder is empty
 quartz_create_index: true

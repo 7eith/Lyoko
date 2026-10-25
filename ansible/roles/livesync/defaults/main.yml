@@ -23,7 +23,8 @@ livesync_cors_origins: "app://obsidian.md,capacitor://localhost,http://localhost
 # End-to-end encryption passphrase (also set in the Obsidian plugin)
 livesync_vault_passphrase: ""
 
-# Server-side vault mirror, used by Quartz (livesync-cli)
+# Optional server-side vault mirror (livesync-cli).
+# Quartz reads the vault's Public/ folder through this mirror.
 livesync_mirror_enabled: true
 livesync_cli_container_name: "livesync-cli"
 livesync_cli_image_name: "ghcr.io/vrtmrz/livesync-cli"

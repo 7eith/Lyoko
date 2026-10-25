@@ -33,16 +33,17 @@ livesync_admin_password: ""
 livesync_vault_passphrase: ""
 # generate with: openssl rand -hex 32
 livesync_couchdb_secret: ""
-# Optional: Setup URI exported from the Obsidian plugin, used by the server-side
-# vault mirror (Quartz). See docs/obsidian.md.
+# Optional: Setup URI exported from the Obsidian plugin, used by the
+# server-side vault mirror. Quartz publishes the vault's Public/ folder.
+# See docs/obsidian/sync-and-publish.md.
 livesync_setup_uri: ""
 livesync_setup_uri_passphrase: ""
 
-# Obsidian (Sync & Publish)
+# Obsidian (Sync & docs site)
 # Subdomains can be changed here
 livesync_domain: "sync"
 quartz_domain: "notes"
-quartz_page_title: "Notes"
+quartz_page_title: "Lyoko Docs"
 
 # Diun (Docker image update notifications)
 # Discord webhook: Channel Settings -> Integrations -> Webhooks -> New Webhook

@@ -212,9 +212,10 @@
       ansible.builtin.debug:
         msg: >-
           livesync_setup_uri is empty: CouchDB sync is running, but the
-          server-side vault mirror (used by Quartz) is disabled. Export a Setup
-          URI from the Obsidian plugin, put it and its passphrase in
-          group_vars/all.yml, then re-run this role.
+          server-side vault mirror is disabled. Quartz publishes the vault's
+          Public/ folder through this mirror, so enable it if you want to
+          publish the site. Export a Setup URI from the Obsidian plugin, put it
+          and its passphrase in group_vars/all.yml, then re-run this role.
       when:
         - livesync_mirror_enabled | bool
         - livesync_setup_uri | length == 0

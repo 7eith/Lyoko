@@ -68,12 +68,12 @@
         force: false
         content: |
           ---
-          title: Notes
+          title: Lyoko Docs
           ---
 
-          # Notes
+          # Lyoko Docs
 
-          Site publié depuis Obsidian avec Quartz.
+          Contenu publié depuis le dossier Public/ de la vault avec Quartz.
       when: quartz_create_index | bool
 
     - name: Build the Quartz image

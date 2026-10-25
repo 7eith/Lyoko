@@ -45,14 +45,14 @@ sudo ./scripts/backup-lyoko.sh /mnt/usb/lyoko-backup
 - [Diun](https://crazymax.github.io/diun/) - Docker image update notifications (Discord)
 - [Beszel](https://beszel.dev/) - Lightweight server & container monitoring
 - [Self-hosted LiveSync](https://github.com/vrtmrz/obsidian-livesync) - Self-hosted Obsidian sync (CouchDB)
-- [Quartz](https://quartz.jzhao.xyz/) - Publish Obsidian notes as a static site
+- [Quartz](https://quartz.jzhao.xyz/) - Publish Markdown/Obsidian content as a static site
 - [Seerr](https://github.com/seerr-team/seerr/) - Software for managing requests for your media library
 - [Wizarr](https://wizarr.dev/) - User invitation & onboarding system
 - [Jellystat](https://github.com/CyferShepard/Jellystat) - Jellyfin watch statistics dashboard
 
 ## 📝 Obsidian
 
-Sync and publish your Obsidian vault without Obsidian Sync/Publish. See [docs/obsidian.md](docs/obsidian.md) for the setup, Android pairing and publishing workflow.
+Sync your Obsidian vault without Obsidian Sync, and publish this documentation site with Quartz. See [docs/obsidian/](docs/obsidian/) for the setup, Android pairing and publishing workflow. The public documentation is organized in [docs/](docs/), copied manually into the vault's `Public/` folder, and published at [notes.seith.online](https://notes.seith.online).
 
 ## 🔔 Update notifications
 
