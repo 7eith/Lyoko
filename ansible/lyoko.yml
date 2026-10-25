@@ -54,11 +54,6 @@
         - livesync
         - notes
 
-    - role: quartz
-      tags:
-        - quartz
-        - notes
-
     ###
     ### Monitoring
     ###

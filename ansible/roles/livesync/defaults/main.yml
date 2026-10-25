@@ -5,8 +5,6 @@ livesync_enabled: true
 livesync_data_directory: "{{ apps_directory }}/livesync"
 livesync_couchdb_data_directory: "{{ livesync_data_directory }}/data"
 livesync_config_directory: "{{ livesync_data_directory }}/config"
-livesync_cli_data_directory: "{{ livesync_data_directory }}/cli"
-livesync_vault_directory: "{{ lyoko_directory }}/obsidian/vault"
 
 # CouchDB
 livesync_container_name: "livesync-couchdb"
@@ -17,22 +15,21 @@ livesync_domain: "sync"
 livesync_admin_user: "obsidian"
 livesync_admin_password: ""
 livesync_couchdb_secret: ""
-livesync_db_name: "obsidian"
 livesync_cors_origins: "app://obsidian.md,capacitor://localhost,http://localhost"
 
-# End-to-end encryption passphrase (also set in the Obsidian plugin)
-livesync_vault_passphrase: ""
-
-# Optional server-side vault mirror (livesync-cli).
-# Quartz reads the vault's Public/ folder through this mirror.
-livesync_mirror_enabled: true
-livesync_cli_container_name: "livesync-cli"
-livesync_cli_image_name: "ghcr.io/vrtmrz/livesync-cli"
-# Pin to the plugin version (e.g. "1.0.39") if the CLI rejects the Setup URI
-livesync_cli_image_version: "latest"
-livesync_setup_uri: ""
-livesync_setup_uri_passphrase: ""
-livesync_cli_force_setup: false
+# One Obsidian vault = one CouchDB database.
+# `name` is the Obsidian vault name, `database` is its CouchDB database.
+# Change these variables (or override them in group_vars/all.yml) to rename
+# the vaults. Database names must start with a lowercase letter and contain
+# only lowercase letters, digits, and _ $ ( ) + -.
+#
+# E2EE and Path Obfuscation are configured in each vault's Obsidian plugin,
+# not by Ansible. Use a distinct passphrase per vault.
+livesync_vaults:
+  - name: "perso"
+    database: "obsidian-perso"
+  - name: "projet"
+    database: "obsidian-projet"
 
 # UID/GID used by the containers to access the mounted directories
 livesync_uid: "{{ ansible_facts['user_uid'] | default(1000) }}"

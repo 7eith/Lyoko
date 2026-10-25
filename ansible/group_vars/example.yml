@@ -28,22 +28,23 @@ vaultwarden_admin_token: ""
 # Obsidian LiveSync (Sync)
 # generate with: openssl rand -base64 32
 livesync_admin_password: ""
-# generate with: openssl rand -base64 32
-# E2EE passphrase: also enter it in the Obsidian plugin, never commit it
-livesync_vault_passphrase: ""
 # generate with: openssl rand -hex 32
 livesync_couchdb_secret: ""
-# Optional: Setup URI exported from the Obsidian plugin, used by the
-# server-side vault mirror. Quartz publishes the vault's Public/ folder.
-# See docs/obsidian/sync-and-publish.md.
-livesync_setup_uri: ""
-livesync_setup_uri_passphrase: ""
 
-# Obsidian (Sync & docs site)
-# Subdomains can be changed here
+# One Obsidian vault = one CouchDB database.
+# Change the vault names and database names here. Database names must start
+# with a lowercase letter and contain only lowercase letters, digits, and
+# _ $ ( ) + -.
+# E2EE and Path Obfuscation are configured in each vault's Obsidian plugin,
+# with a distinct passphrase per vault. They are not managed by Ansible.
+livesync_vaults:
+  - name: "perso"
+    database: "obsidian-perso"
+  - name: "projet"
+    database: "obsidian-projet"
+
+# Subdomain used by the LiveSync plugin
 livesync_domain: "sync"
-quartz_domain: "notes"
-quartz_page_title: "Lyoko Docs"
 
 # Diun (Docker image update notifications)
 # Discord webhook: Channel Settings -> Integrations -> Webhooks -> New Webhook
