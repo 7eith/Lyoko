@@ -1,0 +1,12 @@
+lidarr_enabled: true
+
+lidarr_container_name: "lidarr"
+lidarr_image_name: "lscr.io/linuxserver/lidarr"
+lidarr_image_version: "latest"
+
+lidarr_domain: "lidarr"
+
+lidarr_config_directory: "{{ apps_directory }}/lidarr"
+
+lidarr_puid: "1000"
+lidarr_pgid: "1000"

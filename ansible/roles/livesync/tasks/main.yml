@@ -1,0 +1,124 @@
+---
+- name: Start LiveSync
+  when: livesync_enabled is true
+  block:
+    - name: Check LiveSync secrets
+      ansible.builtin.assert:
+        that:
+          - livesync_admin_password | length >= 16
+          - livesync_couchdb_secret | length >= 16
+        fail_msg: >-
+          Set livesync_admin_password and livesync_couchdb_secret in
+          group_vars/all.yml (see group_vars/example.yml).
+        quiet: true
+
+    - name: Check LiveSync vault definitions
+      ansible.builtin.assert:
+        that:
+          - livesync_vaults | length >= 1
+          - (livesync_vaults | selectattr('name', 'defined') | selectattr('name', 'truthy') | list | length) == (livesync_vaults | length)
+          - (livesync_vaults | selectattr('database', 'defined') | selectattr('database', 'truthy') | list | length) == (livesync_vaults | length)
+          - (livesync_vaults | map(attribute='name') | unique | list | length) == (livesync_vaults | length)
+          - (livesync_vaults | map(attribute='database') | unique | list | length) == (livesync_vaults | length)
+          - (livesync_vaults | selectattr('database', 'match', '^[a-z][a-z0-9_$()+-]*$') | list | length) == (livesync_vaults | length)
+        fail_msg: >-
+          livesync_vaults must contain unique, non-empty `name` and `database`
+          entries. CouchDB database names must start with a lowercase letter
+          and contain only lowercase letters, digits, and _ $ ( ) + -.
+        quiet: true
+
+    - name: Create LiveSync directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ livesync_uid }}"
+        group: "{{ livesync_gid }}"
+        mode: "0755"
+      with_items:
+        - "{{ livesync_data_directory }}"
+        - "{{ livesync_couchdb_data_directory }}"
+        - "{{ livesync_config_directory }}"
+
+    - name: Configure CouchDB for LiveSync
+      ansible.builtin.template:
+        src: livesync.ini.j2
+        dest: "{{ livesync_config_directory }}/10-livesync.ini"
+        mode: "0644"
+      register: livesync_couchdb_config
+
+    - name: Create CouchDB Docker Container
+      community.docker.docker_container:
+        name: "{{ livesync_container_name }}"
+        image: "{{ livesync_image_name }}:{{ livesync_image_version }}"
+        user: "{{ livesync_uid }}:{{ livesync_gid }}"
+        volumes:
+          - "{{ livesync_couchdb_data_directory }}:/opt/couchdb/data"
+          - "{{ livesync_config_directory }}/10-livesync.ini:/opt/couchdb/etc/local.d/10-livesync.ini:ro"
+        env:
+          COUCHDB_USER: "{{ livesync_admin_user }}"
+          COUCHDB_PASSWORD: "{{ livesync_admin_password }}"
+          COUCHDB_SECRET: "{{ livesync_couchdb_secret }}"
+          TZ: "{{ core_timezone }}"
+        networks:
+          - name: "proxy"
+        pull: true
+        restart_policy: unless-stopped
+        recreate: "{{ livesync_couchdb_config is changed }}"
+        labels:
+          traefik.enable: "true"
+          traefik.docker.network: "proxy"
+
+          # Router
+          traefik.http.routers.livesync.rule: "Host(`{{ livesync_domain }}.{{ lyoko_domain }}`)"
+          traefik.http.routers.livesync.entrypoints: "websecure"
+          traefik.http.routers.livesync.tls.certresolver: "cloudflare"
+          traefik.http.routers.livesync.service: "livesync"
+          traefik.http.routers.livesync.middlewares: "livesync-cors"
+
+          # Service
+          traefik.http.services.livesync.loadbalancer.server.port: "5984"
+
+          # CORS for Obsidian desktop and mobile (Capacitor)
+          traefik.http.middlewares.livesync-cors.headers.accesscontrolallowmethods: "GET,PUT,POST,HEAD,DELETE"
+          traefik.http.middlewares.livesync-cors.headers.accesscontrolallowheaders: "accept,authorization,content-type,origin,referer"
+          traefik.http.middlewares.livesync-cors.headers.accesscontrolalloworiginlist: "{{ livesync_cors_origins }}"
+          traefik.http.middlewares.livesync-cors.headers.accesscontrolmaxage: "3600"
+          traefik.http.middlewares.livesync-cors.headers.addvaryheader: "true"
+          traefik.http.middlewares.livesync-cors.headers.accessControlAllowCredentials: "true"
+
+    - name: Provision the LiveSync databases
+      community.docker.docker_container:
+        name: "{{ livesync_container_name }}-init-{{ vault_index }}"
+        image: "{{ livesync_deno_image_name }}:{{ livesync_deno_image_version }}"
+        entrypoint: ["deno"]
+        command:
+          - run
+          - --allow-env
+          - --allow-net
+          - "{{ livesync_provision_script_url }}"
+        env:
+          hostname: "http://{{ livesync_container_name }}:5984"
+          username: "{{ livesync_admin_user }}"
+          password: "{{ livesync_admin_password }}"
+          database: "{{ item.database }}"
+        networks:
+          - name: "proxy"
+        detach: false
+        cleanup: true
+        recreate: true
+        pull: true
+        restart_policy: "no"
+      loop: "{{ livesync_vaults }}"
+      loop_control:
+        index_var: vault_index
+        label: "{{ item.name }}"
+      changed_when: false
+      no_log: true
+
+    - name: Remind how to enable encryption in each vault
+      ansible.builtin.debug:
+        msg:
+          - "CouchDB databases provisioned: {{ livesync_vaults | map(attribute='database') | join(', ') }}"
+          - "In each Obsidian vault, use its matching database name."
+          - "Enable End-to-End Encryption with a distinct passphrase per vault."
+          - "Enable Path Obfuscation, then run the first synchronisation."

@@ -1,0 +1,41 @@
+---
+livesync_enabled: true
+
+# Directories
+livesync_data_directory: "{{ apps_directory }}/livesync"
+livesync_couchdb_data_directory: "{{ livesync_data_directory }}/data"
+livesync_config_directory: "{{ livesync_data_directory }}/config"
+
+# CouchDB
+livesync_container_name: "livesync-couchdb"
+livesync_image_name: "couchdb"
+livesync_image_version: "3"
+
+livesync_domain: "sync"
+livesync_admin_user: "obsidian"
+livesync_admin_password: ""
+livesync_couchdb_secret: ""
+livesync_cors_origins: "app://obsidian.md,capacitor://localhost,http://localhost"
+
+# One Obsidian vault = one CouchDB database.
+# `name` is the Obsidian vault name, `database` is its CouchDB database.
+# Change these variables (or override them in group_vars/all.yml) to rename
+# the vaults. Database names must start with a lowercase letter and contain
+# only lowercase letters, digits, and _ $ ( ) + -.
+#
+# E2EE and Path Obfuscation are configured in each vault's Obsidian plugin,
+# not by Ansible. Use a distinct passphrase per vault.
+livesync_vaults:
+  - name: "perso"
+    database: "obsidian-perso"
+  - name: "projet"
+    database: "obsidian-projet"
+
+# UID/GID used by the containers to access the mounted directories
+livesync_uid: "{{ ansible_facts['user_uid'] | default(1000) }}"
+livesync_gid: "{{ ansible_facts['user_gid'] | default(1000) }}"
+
+# CouchDB provisioning (Deno, run once in a throwaway container)
+livesync_deno_image_name: "denoland/deno"
+livesync_deno_image_version: "alpine"
+livesync_provision_script_url: "https://raw.githubusercontent.com/vrtmrz/obsidian-livesync/1.0.39/utils/couchdb/provision.ts"

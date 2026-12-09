@@ -5,22 +5,83 @@ lyoko_user: "seith"
 lyoko_user_email: "seith@gmail.com"
 
 # Domain used by Lyoko
-lyoko_domain: seith.cloud
+lyoko_domain: "seith.cloud"
 
-# Lyoko directory
+# Lyoko directory and derived paths
 lyoko_directory: "/lyoko"
-
-# Apps directory
-apps_directory: "/lyoko/apps"
+apps_directory: "{{ lyoko_directory }}/apps"
+alexandria_directory: "{{ lyoko_directory }}/alexandria"
+media_directory: "{{ alexandria_directory }}/media"
 
 # traefik api key from cloudflare (need Edit Zone + View Zone perms)
 traefik_cf_dns_api_token: ""
-# generate using: echo $(htpasswd -nb admin your_password) | sed -e s/\\$/\\$\\$/g
+# generate with: htpasswd -nb admin your_password
+# do NOT escape the $ characters: these values are NOT processed by docker compose
 traefik_dashboard_auth: ""
 
-homepage_data_proxmox_username: ""
-homepage_data_proxmox_password: ""
+# Vaultwarden
+# set to false once your account is created
+vaultwarden_allow_signups: true
+# generate with: openssl rand -base64 48
+vaultwarden_admin_token: ""
 
-# generate service credentials use; https://my.nordaccount.com/dashboard/nordvpn/manual-configuration/service-credentials/
-nordvpn_username: ""
-nordvpn_password: ""
+# Obsidian LiveSync (Sync)
+# generate with: openssl rand -base64 32
+livesync_admin_password: ""
+# generate with: openssl rand -hex 32
+livesync_couchdb_secret: ""
+
+# One Obsidian vault = one CouchDB database.
+# Change the vault names and database names here. Database names must start
+# with a lowercase letter and contain only lowercase letters, digits, and
+# _ $ ( ) + -.
+# E2EE and Path Obfuscation are configured in each vault's Obsidian plugin,
+# with a distinct passphrase per vault. They are not managed by Ansible.
+livesync_vaults:
+  - name: "perso"
+    database: "obsidian-perso"
+  - name: "projet"
+    database: "obsidian-projet"
+
+# Subdomain used by the LiveSync plugin
+livesync_domain: "sync"
+
+# Diun (Docker image update notifications)
+# Discord webhook: Channel Settings -> Integrations -> Webhooks -> New Webhook
+diun_discord_webhook_url: ""
+
+# Beszel (server & container monitoring)
+# Hub first-run credentials (auto-created, also used by the Homepage widget)
+beszel_username: ""
+beszel_password: ""
+# Hub -> Add System -> public key: paste it here, then re-run the beszel role
+beszel_key: ""
+
+# Homepage widgets (optional - leave empty to hide the widget)
+# API keys: Sonarr/Radarr/Lidarr/Prowlarr -> Settings -> General -> Security -> API Key
+#           Bazarr -> Settings -> General -> API Key (generated on first run)
+#           Jellyfin -> Dashboard -> API Keys -> +
+sonarr_api_key: ""
+radarr_api_key: ""
+lidarr_api_key: ""
+prowlarr_api_key: ""
+bazarr_api_key: ""
+jellyfin_api_key: ""
+# qBittorrent WebUI credentials
+qbittorrent_username: ""
+qbittorrent_password: ""
+
+# Jellystat (Jellyfin watch statistics)
+# generate each with: openssl rand -hex 32
+jellystat_db_password: ""
+jellystat_jwt_secret: ""
+# Jellystat -> Settings -> API Key (used by the Homepage widget)
+jellystat_api_key: ""
+
+# AirVPN WireGuard (https://airvpn.org/enter/ -> Config Generator -> WireGuard)
+# use the exact values from the generated config
+wireguard_private_key: ""
+wireguard_preshared_key: ""
+wireguard_addresses: "" # e.g. "10.178.141.92/32"
+wireguard_forwarded_port: ""
+wireguard_countries: "" # e.g. "Switzerland,Netherlands"

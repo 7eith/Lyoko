@@ -19,8 +19,6 @@
     - role: geerlingguy.docker
       become: true
       become_method: sudo
-      vars:
-        docker_apt_filename: download_docker_com_linux_ubuntu
       tags:
         - docker
         - skip_ansible_lint
@@ -48,6 +46,27 @@
         - vaultwarden
 
     ###
+    ### Notes
+    ###
+
+    - role: livesync
+      tags:
+        - livesync
+        - notes
+
+    ###
+    ### Monitoring
+    ###
+
+    - role: beszel
+      tags:
+        - beszel
+
+    - role: diun
+      tags:
+        - diun
+
+    ###
     ### Media Server
     ###
 
@@ -64,6 +83,16 @@
     - role: radarr
       tags:
         - radarr
+        - media
+
+    - role: lidarr
+      tags:
+        - lidarr
+        - media
+
+    - role: bazarr
+      tags:
+        - bazarr
         - media
 
     - role: prowlarr
@@ -91,8 +120,17 @@
         - profilarr
         - media
 
-    # Ygg indexer
-    - role: ygege
+    - role: seerr
       tags:
-        - ygege
+        - seerr
+        - media
+
+    - role: wizarr
+      tags:
+        - wizarr
+        - media
+
+    - role: jellystat
+      tags:
+        - jellystat
         - media

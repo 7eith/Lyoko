@@ -1,6 +1,7 @@
-homepage_enabled: false
+homepage_enabled: true
 
 homepage_data_directory: "{{ apps_directory }}/homepage"
+homepage_images_directory: "{{ homepage_data_directory }}/images"
 
 homepage_container_name: "homepage"
 homepage_image_name: "ghcr.io/gethomepage/homepage"
@@ -11,7 +12,3 @@ homepage_domain: "home"
 # Templates
 homepage_title: Lyoko
 homepage_locale: en-GB
-
-# Proxmox | see for these vars here: https://gethomepage.dev/widgets/services/proxmox/
-homepage_data_proxmox_username: ""
-homepage_data_proxmox_password: ""
